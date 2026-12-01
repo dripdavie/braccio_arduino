@@ -1,6 +1,7 @@
 #include <Braccio.h>
 #include <Servo.h>
 
+// Init servos
 Servo base;
 Servo shoulder;
 Servo elbow;
@@ -8,16 +9,7 @@ Servo wrist_rot;
 Servo wrist_ver;
 Servo gripper;
 
-/* Config to face 90 degrees straigth:
-* Base = 25
-* Shoulder = 90
-* Elbow = 85
-* Wrist = 90
-* Wrist rot = 100
-*/
-
-
-
+// Init each var holding values of degrees
 int delay_b;
 int Vbase;
 int Vshoulder;
@@ -26,7 +18,7 @@ int Vwrist_ver;
 int Vwrist_rot;
 int Vgripper;
 
-// Default positin which is vertical facing 90 degrees
+// Default position which is vertical facing 90 degrees
 struct default_pos {
   int delay_b = 20;
   int base = 25;
@@ -48,6 +40,9 @@ void Vertical() {
   Vgripper = 180;
   Braccio.ServoMovement(def.delay_b, def.base, def.shoulder, def.elbow, def.wrist_ver, def.wrist_rot, def.gripper);
 }
+void Execute() {
+  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+}
 
 void PrepareForGrabFront() {
   Vbase = 25;
@@ -57,79 +52,95 @@ void PrepareForGrabFront() {
   Vwrist_rot = 100;
   Vgripper = 0;
 
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
+}
+
+void GrabFront() {
+  PrepareForGrabFront();
+  Grab();
+  Vertical();
 }
 
 void Grab() {
   Vgripper = 180;
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 }
 
 void Release() {
   Vgripper = 0;
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 }
 
 void PutBack(int sponge_num) {
   Vbase = 15;
-  Vshoulder = 95;
-  Velbow = 170 - sponge_num * 12;
+  Vshoulder = 95 - 17 * sponge_num;
+  Velbow = 170 + sponge_num * 14;
   Vwrist_ver = 180;
   Vwrist_rot = 100;
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 
   Release();
+  Vertical();
 }
 
-void RotateToRigth() {
+void RotateToRight() {
   Vbase = 120;
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 }
-void PrepareForGrabRigth() {
-  RotateToRigth();
+
+void PrepareForGrabRight() {
+  RotateToRight();
   Vshoulder = 83;
   Velbow = 0;
   Vwrist_ver = 0;
   Vwrist_rot = 100;
   Vgripper = 0;
 
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
+}
+
+void GrabRight() {
+  PrepareForGrabRight();
+  Grab();
+  Vertical();
 }
 
 void RotateToLeft() {
   Vbase = 120;
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 }
 
 void PrepareForGrabLeft() {
   RotateToLeft();
-  Vshoulder = 83;
-  Velbow = 180;
-  Vwrist_ver = 180;
+  Vshoulder = 96;
+  Velbow = 175;
+  Vwrist_ver = 170;
   Vwrist_rot = 100;
   Vgripper = 0;
 
-  Braccio.ServoMovement(delay_b, Vbase, Vshoulder, Velbow, Vwrist_ver, Vwrist_rot, Vgripper);
+  Execute();
 }
+
+void GrabLeft() {
+  PrepareForGrabLeft();
+  Grab();
+  Vertical();
+}
+
 void setup() {
-  // put your setup code here, to run once:
   Braccio.begin(-70);
   Vertical();
 }
 
 void loop() {
-  PrepareForGrabFront();
-  Grab();
-  PutBack(0);
-  Vertical();
-  PrepareForGrabRigth();
-  Grab();
-  Vertical();
+  GrabFront(); // Front is 90 degrees 
+  PutBack(0);  // Back is 270 degrees
+
+  GrabRight(); // Right is 0 degrees
   PutBack(1);
-  Vertical();
-  PrepareForGrabLeft();
-  Grab();
-  Vertical();
+
+  GrabLeft(); // Left is 180 degrees
   PutBack(2);
+
   exit(0);
 }
